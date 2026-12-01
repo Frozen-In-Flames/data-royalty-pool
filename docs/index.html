@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Data Royalty Pool: v1 demo (simulated)</title>
+<style>
+body { font-family: Georgia, serif; margin: 2em auto; max-width: 62em;
+       padding: 0 1em; color: #1a1a1a; line-height: 1.45; }
+h1 { font-size: 1.9em; margin-bottom: 0.1em; }
+h2 { margin-top: 1.8em; border-bottom: 1px solid #999; padding-bottom: 0.2em; }
+.banner { background: #fff3cd; border: 1px solid #d6a419; padding: 0.7em 1em;
+          font-weight: bold; }
+table { border-collapse: collapse; margin: 0.8em 0; width: 100%;
+        font-size: 0.92em; }
+th, td { border: 1px solid #bbb; padding: 0.3em 0.5em; text-align: left; }
+th { background: #eee; }
+td.n, th.n { text-align: right; }
+.flow { display: flex; gap: 0.6em; flex-wrap: wrap; margin: 1em 0; }
+.step { flex: 1 1 10em; border: 1px solid #888; padding: 0.6em 0.8em;
+        background: #f7f7f7; }
+.step .big { font-size: 1.25em; font-weight: bold; display: block; }
+.case { border-left: 4px solid #446; padding: 0.4em 0 0.4em 0.9em;
+        margin: 0.9em 0; background: #fafafa; }
+.bar-track { background: #e4e4e4; height: 0.7em; width: 9em; }
+.bar { background: #446; height: 0.7em; }
+.small { font-size: 0.85em; color: #444; }
+code { font-size: 0.85em; }
+</style>
+</head>
+<body>
+<h1>Data Royalty Pool</h1>
+<p>A royalty collection, pooling, and distribution platform
+for personal data. This page is the v1 demonstration.</p>
+<p class="banner">SIMULATED AND SYNTHETIC. Every figure on
+this page comes from the scripted proof scenario. Every
+person and buyer is synthetic, the fund's growth is a stated
+simulation rate, no real data was collected or licensed, and
+no real money moved.</p>
+
+<h2>What v1 is</h2>
+<p>V1 is the platform and its accounting engine: a consent
+registry, a pseudonymous metering ledger, a quantization
+engine that turns metered contribution into units, a pooled
+fund kept as double-entry accounts, and a distribution
+engine that pays out of growth. It is not a fund product and
+not an investment. The legal form of a production fund
+wrapper is a launch decision and is not implemented here.</p>
+
+<h2>The flow of one royalty</h2><div class="flow">
+<div class="step">Licensed access is metered<span class="big">$46,378.24</span>collections in</div>
+<div class="step">Revenue pools into one fund<span class="big">$31,155.76</span>residual value held</div>
+<div class="step">The pool grows at the simulated rate<span class="big">$5,918.40</span>growth accrued</div>
+<div class="step">Growth pays out by units<span class="big">$21,131.33</span>distributed, $9.55 settled</div>
+</div>
+<h2>Fund accounts (double entry)</h2><table>
+<tr><th>Account</th><th class="n">Balance</th></tr>
+<tr><td>Unallocated Cash</td><td class="n">$0.00</td></tr>
+<tr><td>Custodied Principal</td><td class="n">$27,221.82</td></tr>
+<tr><td>Accrued Yield</td><td class="n">$3,933.94</td></tr>
+<tr><td>Participant NAV Liability (units x NAV)</td><td class="n">$27,008.22</td></tr>
+<tr><td>Platform Sweat-Equity Units (value)</td><td class="n">$4,147.54</td></tr>
+<tr><td>Licensing Patronage Pool (liability, by source)</td><td class="n">$27,221.82</td></tr>
+<tr><td>Treasury Yield Pool (liability, by source)</td><td class="n">$3,933.94</td></tr>
+</table>
+<p class="small">The liability sub-ledger separates the Licensing Patronage Pool (buyer collections) from the Treasury Yield Pool (growth), because the two sources are treated differently. Every distribution records its composition across the two pools pro-rata. Split remainders from unit arithmetic, 0.00000864 units, sit in a rounding reserve so the unit accounts conserve exactly.</p>
+<p>Reconciliation at scenario end: <strong>clean</strong> (residual 1E-23, below the one cent bound set by unit quantization). The accounts reconciled at every one of the twelve month ends: <strong>yes</strong>.</p>
+<p>The platform holds <strong>3,310.08 units</strong> of 24,864.89 total, a share of 0.1331, taken as sweat equity in the same ledger and under the same rules as every participant. It took no cash from collections.</p>
+<h2>NAV path</h2><table>
+<tr><th>Month</th><th class="n">Fund value</th><th class="n">Units</th><th class="n">NAV per unit</th><th></th></tr>
+<tr><td>1</td><td class="n">$4,774.56</td><td class="n">4,680.94</td><td class="n">1.0200</td><td><div class="bar-track"><div class="bar" style="width:81.4%"></div></div></td></tr>
+<tr><td>2</td><td class="n">$9,608.75</td><td class="n">9,237.42</td><td class="n">1.0402</td><td><div class="bar-track"><div class="bar" style="width:83.0%"></div></div></td></tr>
+<tr><td>3</td><td class="n">$14,432.47</td><td class="n">13,607.91</td><td class="n">1.0606</td><td><div class="bar-track"><div class="bar" style="width:84.6%"></div></div></td></tr>
+<tr><td>4</td><td class="n">$19,104.66</td><td class="n">17,670.02</td><td class="n">1.0812</td><td><div class="bar-track"><div class="bar" style="width:86.3%"></div></div></td></tr>
+<tr><td>5</td><td class="n">$23,399.88</td><td class="n">21,234.22</td><td class="n">1.1020</td><td><div class="bar-track"><div class="bar" style="width:87.9%"></div></div></td></tr>
+<tr><td>6</td><td class="n">$27,200.56</td><td class="n">24,221.45</td><td class="n">1.1230</td><td><div class="bar-track"><div class="bar" style="width:89.6%"></div></div></td></tr>
+<tr><td>7</td><td class="n">$30,478.86</td><td class="n">26,637.40</td><td class="n">1.1442</td><td><div class="bar-track"><div class="bar" style="width:91.3%"></div></div></td></tr>
+<tr><td>8</td><td class="n">$33,321.53</td><td class="n">28,586.14</td><td class="n">1.1657</td><td><div class="bar-track"><div class="bar" style="width:93.0%"></div></div></td></tr>
+<tr><td>9</td><td class="n">$35,577.84</td><td class="n">29,964.94</td><td class="n">1.1873</td><td><div class="bar-track"><div class="bar" style="width:94.8%"></div></div></td></tr>
+<tr><td>10</td><td class="n">$37,448.41</td><td class="n">30,969.30</td><td class="n">1.2092</td><td><div class="bar-track"><div class="bar" style="width:96.5%"></div></div></td></tr>
+<tr><td>11</td><td class="n">$34,490.02</td><td class="n">28,015.47</td><td class="n">1.2311</td><td><div class="bar-track"><div class="bar" style="width:98.3%"></div></div></td></tr>
+<tr><td>12</td><td class="n">$31,155.76</td><td class="n">24,864.89</td><td class="n">1.2530</td><td><div class="bar-track"><div class="bar" style="width:100.0%"></div></div></td></tr>
+</table>
+<p class="small">Units are minted and retired at NAV, so issuance and distribution never move the price; only growth does. NAV began at the genesis price of 1.00 and ended at 1.2530.</p>
+<h2>Cases the scenario proves</h2>
+<div class="case"><strong>Freshness.</strong> Two participants registered identical data. P01 refreshed monthly and holds 618.11 units; P02 never refreshed and holds 445.10 units, a ratio of 1.39 to 1. The difference is the recency factor in the quantization formula, not a penalty anyone imposed.</div>
+<div class="case"><strong>Revocation and settlement.</strong> P03 exited in month 4 with a balance below the payout floor. The settlement sweep paid the full balance of $9.55 at NAV and retired the units to zero, so the small exited balance was not stranded.</div>
+<div class="case"><strong>Revocation is not forfeiture.</strong> P04 exited in month 8 holding 584.05 units, above the floor, and was untouched by the sweep. The units kept compounding and paid $398.08 in distributions after the exit.</div>
+<div class="case"><strong>Provenance gate.</strong> P05 was reached by licensed events in months 1 and 2 with unattested volume and minted 0.00 and 0.00 units: unattested volume earns nothing. After attesting in month 3, the same reach minted 74.72 units in month 4.</div>
+<div class="case"><strong>Compliance hold.</strong> P06 is not verified for payout. When cumulative payouts would have crossed the reporting threshold, the distribution engine held the distributions instead of paying them: 8 held, totaling $1,427.12, each recorded with its reason. Verified participants were paid normally.</div>
+<div class="case"><strong>Idempotency.</strong> The first event of month 3 was submitted twice under the key BUYER-1-m03-0. The replay was recognized and returned the original receipt; units, fund value, invoice totals, and ledger length were unchanged: <strong>yes</strong>.</div>
+<div class="case"><strong>Canaries.</strong> Two synthetic canary participants sat inside the cohorts, indistinguishable in the ledger. They are filtered out before quantization weights are normalized, so they hold zero units, absorb no yield, and dilute no one's NAV. The canary report identifies 40 access events whose reached sets included a canary, naming buyer and event.</div>
+<h2>Participants and units</h2><table>
+<tr><th>Participant</th><th>Profile</th><th class="n">Units</th><th></th><th class="n">Position value</th><th class="n">Paid</th><th>Status</th></tr>
+<tr><td>P01</td><td class="small">A 900, B 600, F 2,400, I 450</td><td class="n">618.11</td><td><div class="bar-track"><div class="bar" style="width:32.0%"></div></div></td><td class="n">$774.50</td><td class="n">$619.50</td><td>active</td></tr>
+<tr><td>P02</td><td class="small">A 900, B 600, F 2,400, I 450</td><td class="n">445.10</td><td><div class="bar-track"><div class="bar" style="width:23.1%"></div></div></td><td class="n">$557.71</td><td class="n">$479.38</td><td>active</td></tr>
+<tr><td>P03</td><td class="small">A 40, F 120</td><td class="n">0.00</td><td><div class="bar-track"><div class="bar" style="width:0.0%"></div></div></td><td class="n">$0.00</td><td class="n">$0.00</td><td>settled month 12</td></tr>
+<tr><td>P04</td><td class="small">A 1,500, B 1,100, F 3,600, I 800</td><td class="n">584.05</td><td><div class="bar-track"><div class="bar" style="width:30.2%"></div></div></td><td class="n">$731.81</td><td class="n">$720.01</td><td>exited month 8</td></tr>
+<tr><td>P05</td><td class="small">A 700, B 500, F 1,800</td><td class="n">315.34</td><td><div class="bar-track"><div class="bar" style="width:16.3%"></div></div></td><td class="n">$395.12</td><td class="n">$278.53</td><td>active</td></tr>
+<tr><td>P06</td><td class="small">A 2,200, B 1,600, F 5,200, I 1,200</td><td class="n">1,931.01</td><td><div class="bar-track"><div class="bar" style="width:100.0%"></div></div></td><td class="n">$2,419.55</td><td class="n">$82.09</td><td>held x8</td></tr>
+<tr><td>P07</td><td class="small">A 500, F 1,500, I 300</td><td class="n">0.00</td><td><div class="bar-track"><div class="bar" style="width:0.0%"></div></div></td><td class="n">$0.00</td><td class="n">$0.00</td><td>canary</td></tr>
+<tr><td>P08</td><td class="small">B 700, F 2,000</td><td class="n">0.00</td><td><div class="bar-track"><div class="bar" style="width:0.0%"></div></div></td><td class="n">$0.00</td><td class="n">$0.00</td><td>canary</td></tr>
+<tr><td>P09</td><td class="small">A 815, B 693</td><td class="n">192.41</td><td><div class="bar-track"><div class="bar" style="width:10.0%"></div></div></td><td class="n">$241.08</td><td class="n">$154.84</td><td>active</td></tr>
+<tr><td>P10</td><td class="small">A 1,429, B 282, F 3,787, I 821</td><td class="n">611.88</td><td><div class="bar-track"><div class="bar" style="width:31.7%"></div></div></td><td class="n">$766.69</td><td class="n">$687.21</td><td>active</td></tr>
+<tr><td>P11</td><td class="small">A 511, F 596, I 465</td><td class="n">145.14</td><td><div class="bar-track"><div class="bar" style="width:7.5%"></div></div></td><td class="n">$181.86</td><td class="n">$26.28</td><td>active</td></tr>
+<tr><td>P12</td><td class="small">A 509, I 413</td><td class="n">103.97</td><td><div class="bar-track"><div class="bar" style="width:5.4%"></div></div></td><td class="n">$130.28</td><td class="n">$0.00</td><td>active</td></tr>
+<tr><td>P13</td><td class="small">A 1,018, B 640, F 2,857, I 610</td><td class="n">899.26</td><td><div class="bar-track"><div class="bar" style="width:46.6%"></div></div></td><td class="n">$1,126.78</td><td class="n">$108.71</td><td>held x6</td></tr>
+<tr><td>P14</td><td class="small">A 209, B 1,028, F 2,550</td><td class="n">403.84</td><td><div class="bar-track"><div class="bar" style="width:20.9%"></div></div></td><td class="n">$506.01</td><td class="n">$435.03</td><td>active</td></tr>
+<tr><td>P15</td><td class="small">A 259, B 934, F 1,249, I 64</td><td class="n">176.40</td><td><div class="bar-track"><div class="bar" style="width:9.1%"></div></div></td><td class="n">$221.02</td><td class="n">$91.57</td><td>active</td></tr>
+<tr><td>P16</td><td class="small">A 784, B 1,025, F 3,677, I 276</td><td class="n">307.76</td><td><div class="bar-track"><div class="bar" style="width:15.9%"></div></div></td><td class="n">$385.63</td><td class="n">$310.46</td><td>active</td></tr>
+<tr><td>P17</td><td class="small">A 584, B 829, F 3,679, I 197</td><td class="n">530.07</td><td><div class="bar-track"><div class="bar" style="width:27.5%"></div></div></td><td class="n">$664.18</td><td class="n">$595.42</td><td>active</td></tr>
+<tr><td>P18</td><td class="small">A 593, B 1,086, F 3,628</td><td class="n">538.35</td><td><div class="bar-track"><div class="bar" style="width:27.9%"></div></div></td><td class="n">$674.55</td><td class="n">$604.74</td><td>active</td></tr>
+<tr><td>P19</td><td class="small">B 828, F 2,914, I 571</td><td class="n">457.29</td><td><div class="bar-track"><div class="bar" style="width:23.7%"></div></div></td><td class="n">$572.99</td><td class="n">$492.57</td><td>active</td></tr>
+<tr><td>P20</td><td class="small">B 938, F 3,576, I 751</td><td class="n">544.04</td><td><div class="bar-track"><div class="bar" style="width:28.2%"></div></div></td><td class="n">$681.69</td><td class="n">$611.13</td><td>active</td></tr>
+<tr><td>P21</td><td class="small">A 698, B 1,090, F 2,542</td><td class="n">633.06</td><td><div class="bar-track"><div class="bar" style="width:32.8%"></div></div></td><td class="n">$793.23</td><td class="n">$634.61</td><td>active</td></tr>
+<tr><td>P22</td><td class="small">A 507, F 1,712, I 852</td><td class="n">437.65</td><td><div class="bar-track"><div class="bar" style="width:22.7%"></div></div></td><td class="n">$548.38</td><td class="n">$416.46</td><td>active</td></tr>
+<tr><td>P23</td><td class="small">A 767, B 1,167</td><td class="n">336.42</td><td><div class="bar-track"><div class="bar" style="width:17.4%"></div></div></td><td class="n">$421.54</td><td class="n">$296.02</td><td>active</td></tr>
+<tr><td>P24</td><td class="small">A 1,100, B 737, F 1,085, I 123</td><td class="n">453.32</td><td><div class="bar-track"><div class="bar" style="width:23.5%"></div></div></td><td class="n">$568.00</td><td class="n">$431.38</td><td>active</td></tr>
+<tr><td>P25</td><td class="small">A 568, I 101</td><td class="n">97.13</td><td><div class="bar-track"><div class="bar" style="width:5.0%"></div></div></td><td class="n">$121.71</td><td class="n">$0.00</td><td>active</td></tr>
+<tr><td>P26</td><td class="small">B 928, I 638</td><td class="n">166.80</td><td><div class="bar-track"><div class="bar" style="width:8.6%"></div></div></td><td class="n">$209.00</td><td class="n">$86.59</td><td>active</td></tr>
+<tr><td>P27</td><td class="small">A 1,333, B 880, I 615</td><td class="n">441.37</td><td><div class="bar-track"><div class="bar" style="width:22.9%"></div></div></td><td class="n">$553.04</td><td class="n">$420.02</td><td>active</td></tr>
+<tr><td>P28</td><td class="small">A 473, B 114, F 2,047, I 712</td><td class="n">466.69</td><td><div class="bar-track"><div class="bar" style="width:24.2%"></div></div></td><td class="n">$584.77</td><td class="n">$467.69</td><td>active</td></tr>
+<tr><td>P29</td><td class="small">A 1,541, B 422, I 265</td><td class="n">335.75</td><td><div class="bar-track"><div class="bar" style="width:17.4%"></div></div></td><td class="n">$420.70</td><td class="n">$295.29</td><td>active</td></tr>
+<tr><td>P30</td><td class="small">A 969, F 1,801</td><td class="n">372.71</td><td><div class="bar-track"><div class="bar" style="width:19.3%"></div></div></td><td class="n">$467.01</td><td class="n">$354.60</td><td>active</td></tr>
+<tr><td>P31</td><td class="small">B 95, F 1,422, I 647</td><td class="n">175.37</td><td><div class="bar-track"><div class="bar" style="width:9.1%"></div></div></td><td class="n">$219.73</td><td class="n">$116.50</td><td>active</td></tr>
+<tr><td>P32</td><td class="small">A 116, B 787, F 3,149, I 213</td><td class="n">617.16</td><td><div class="bar-track"><div class="bar" style="width:32.0%"></div></div></td><td class="n">$773.31</td><td class="n">$618.67</td><td>active</td></tr>
+<tr><td>P33</td><td class="small">A 231, B 404, F 1,409, I 879</td><td class="n">442.52</td><td><div class="bar-track"><div class="bar" style="width:22.9%"></div></div></td><td class="n">$554.48</td><td class="n">$421.16</td><td>active</td></tr>
+<tr><td>P34</td><td class="small">F 1,100, I 290</td><td class="n">215.36</td><td><div class="bar-track"><div class="bar" style="width:11.2%"></div></div></td><td class="n">$269.85</td><td class="n">$168.74</td><td>active</td></tr>
+<tr><td>P35</td><td class="small">A 169, B 341</td><td class="n">85.18</td><td><div class="bar-track"><div class="bar" style="width:4.4%"></div></div></td><td class="n">$106.73</td><td class="n">$0.00</td><td>active</td></tr>
+<tr><td>P36</td><td class="small">A 415, B 1,020, F 1,622, I 894</td><td class="n">319.55</td><td><div class="bar-track"><div class="bar" style="width:16.5%"></div></div></td><td class="n">$400.39</td><td class="n">$280.44</td><td>active</td></tr>
+<tr><td>P37</td><td class="small">A 416, B 539, F 3,754</td><td class="n">335.43</td><td><div class="bar-track"><div class="bar" style="width:17.4%"></div></div></td><td class="n">$420.29</td><td class="n">$319.59</td><td>active</td></tr>
+<tr><td>P38</td><td class="small">B 138, F 2,660, I 406</td><td class="n">242.78</td><td><div class="bar-track"><div class="bar" style="width:12.6%"></div></div></td><td class="n">$304.20</td><td class="n">$190.32</td><td>active</td></tr>
+<tr><td>P39</td><td class="small">A 965, B 104, F 1,039, I 707</td><td class="n">540.18</td><td><div class="bar-track"><div class="bar" style="width:28.0%"></div></div></td><td class="n">$676.84</td><td class="n">$214.83</td><td>held x3</td></tr>
+<tr><td>P40</td><td class="small">A 732, F 1,742, I 87</td><td class="n">347.88</td><td><div class="bar-track"><div class="bar" style="width:18.0%"></div></div></td><td class="n">$435.90</td><td class="n">$331.00</td><td>active</td></tr>
+<tr><td>P41</td><td class="small">A 1,380, I 657</td><td class="n">197.59</td><td><div class="bar-track"><div class="bar" style="width:10.2%"></div></div></td><td class="n">$247.58</td><td class="n">$130.45</td><td>active</td></tr>
+<tr><td>P42</td><td class="small">A 921, B 430, F 2,251, I 737</td><td class="n">613.90</td><td><div class="bar-track"><div class="bar" style="width:31.8%"></div></div></td><td class="n">$769.22</td><td class="n">$615.25</td><td>active</td></tr>
+<tr><td>P43</td><td class="small">A 627, B 210, F 2,667, I 573</td><td class="n">565.32</td><td><div class="bar-track"><div class="bar" style="width:29.3%"></div></div></td><td class="n">$708.35</td><td class="n">$566.56</td><td>active</td></tr>
+<tr><td>P44</td><td class="small">B 687, F 3,340</td><td class="n">297.60</td><td><div class="bar-track"><div class="bar" style="width:15.4%"></div></div></td><td class="n">$372.89</td><td class="n">$262.35</td><td>active</td></tr>
+<tr><td>P45</td><td class="small">A 766, B 777, F 2,074, I 801</td><td class="n">645.88</td><td><div class="bar-track"><div class="bar" style="width:33.4%"></div></div></td><td class="n">$809.29</td><td class="n">$647.37</td><td>active</td></tr>
+<tr><td>P46</td><td class="small">A 414, B 215, F 3,506, I 519</td><td class="n">643.09</td><td><div class="bar-track"><div class="bar" style="width:33.3%"></div></div></td><td class="n">$805.79</td><td class="n">$644.53</td><td>active</td></tr>
+<tr><td>P47</td><td class="small">A 111, B 943, F 3,949, I 731</td><td class="n">820.51</td><td><div class="bar-track"><div class="bar" style="width:42.5%"></div></div></td><td class="n">$1,028.10</td><td class="n">$849.37</td><td>active</td></tr>
+<tr><td>P48</td><td class="small">A 1,264, B 337</td><td class="n">159.31</td><td><div class="bar-track"><div class="bar" style="width:8.3%"></div></div></td><td class="n">$199.62</td><td class="n">$82.70</td><td>active</td></tr>
+<tr><td>P49</td><td class="small">F 2,616, I 280</td><td class="n">403.94</td><td><div class="bar-track"><div class="bar" style="width:20.9%"></div></div></td><td class="n">$506.14</td><td class="n">$384.41</td><td>active</td></tr>
+<tr><td>P50</td><td class="small">B 867, I 255</td><td class="n">226.91</td><td><div class="bar-track"><div class="bar" style="width:11.8%"></div></div></td><td class="n">$284.32</td><td class="n">$177.87</td><td>active</td></tr>
+<tr><td>P51</td><td class="small">A 1,099, B 1,200, F 1,569</td><td class="n">309.58</td><td><div class="bar-track"><div class="bar" style="width:16.0%"></div></div></td><td class="n">$387.90</td><td class="n">$272.12</td><td>active</td></tr>
+<tr><td>P52</td><td class="small">B 1,039, I 380</td><td class="n">336.75</td><td><div class="bar-track"><div class="bar" style="width:17.4%"></div></div></td><td class="n">$421.94</td><td class="n">$158.81</td><td>held x2</td></tr>
+<tr><td>P53</td><td class="small">A 249, F 513</td><td class="n">143.12</td><td><div class="bar-track"><div class="bar" style="width:7.4%"></div></div></td><td class="n">$179.33</td><td class="n">$51.02</td><td>active</td></tr>
+<tr><td>P54</td><td class="small">B 470, F 3,852</td><td class="n">324.96</td><td><div class="bar-track"><div class="bar" style="width:16.8%"></div></div></td><td class="n">$407.17</td><td class="n">$285.66</td><td>active</td></tr>
+</table>
+<h2>Disclosure summary</h2>
+<p>The audit summary the platform publishes, computed from the ledger alone. Licensed outputs are leased for 72 hours. The lease is recorded on every ledger row as metadata; v1 produces no outputs to expire, so nothing is enforced.</p>
+<table><tr><th>Category</th><th class="n">Events</th><th class="n">Attributed revenue</th></tr>
+<tr><td>A</td><td class="n">30</td><td class="n">$8,274.58</td></tr>
+<tr><td>B</td><td class="n">30</td><td class="n">$10,599.20</td></tr>
+<tr><td>F</td><td class="n">40</td><td class="n">$21,184.20</td></tr>
+<tr><td>I</td><td class="n">30</td><td class="n">$6,240.23</td></tr>
+<tr><td>Base query fees (unattributed)</td><td></td><td class="n">$80.00</td></tr>
+</table>
+<table><tr><th>Buyer</th><th class="n">Events</th><th class="n">Invoice total</th></tr>
+<tr><td>Synthetic Ad Network (BUYER-1)</td><td class="n">10</td><td class="n">$11,409.45</td></tr>
+<tr><td>Synthetic Research Buyer (BUYER-2)</td><td class="n">10</td><td class="n">$11,786.08</td></tr>
+<tr><td>Synthetic Analytics Buyer (BUYER-3)</td><td class="n">10</td><td class="n">$11,762.30</td></tr>
+<tr><td>Synthetic Media Buyer (BUYER-4)</td><td class="n">10</td><td class="n">$11,420.41</td></tr>
+</table>
+<p>Revocations: 10 total, by source {&quot;dashboard&quot;: 2, &quot;gpc&quot;: 8}. Turnaround: A revocation is effective in the same logical month it is recorded; turnaround in v1 is zero by construction.</p>
+<h2>The metering ledger</h2>
+<p class="small">Every licensed access event, in order. Participants appear only as commitments (salted hashes), never as identifiers. The chain of hashes verifies: <strong>yes</strong>.</p>
+<table><tr><th>Seq</th><th>Month</th><th>Buyer</th><th>Purpose</th><th class="n">Reached</th><th class="n">Price</th><th class="n">Lease (h)</th><th>Hash</th></tr>
+<tr><td>0</td><td>1</td><td>BUYER-1</td><td>advertising</td><td class="n">47</td><td class="n">$1,167.57</td><td class="n">72</td><td><code>96c09ba89568...</code></td></tr>
+<tr><td>1</td><td>1</td><td>BUYER-2</td><td>research</td><td class="n">44</td><td class="n">$1,374.68</td><td class="n">72</td><td><code>b2bc86bfa888...</code></td></tr>
+<tr><td>2</td><td>1</td><td>BUYER-3</td><td>research</td><td class="n">44</td><td class="n">$1,115.01</td><td class="n">72</td><td><code>a5d0b735fd47...</code></td></tr>
+<tr><td>3</td><td>1</td><td>BUYER-4</td><td>advertising</td><td class="n">47</td><td class="n">$1,023.68</td><td class="n">72</td><td><code>6f8b96a97ab1...</code></td></tr>
+<tr><td>4</td><td>2</td><td>BUYER-1</td><td>advertising</td><td class="n">47</td><td class="n">$1,023.68</td><td class="n">72</td><td><code>ba6e037caef1...</code></td></tr>
+<tr><td>5</td><td>2</td><td>BUYER-2</td><td>research</td><td class="n">44</td><td class="n">$1,169.28</td><td class="n">72</td><td><code>326626a0b43c...</code></td></tr>
+<tr><td>6</td><td>2</td><td>BUYER-3</td><td>advertising</td><td class="n">47</td><td class="n">$1,380.97</td><td class="n">72</td><td><code>0e45d27d9050...</code></td></tr>
+<tr><td>7</td><td>2</td><td>BUYER-4</td><td>research</td><td class="n">44</td><td class="n">$1,115.01</td><td class="n">72</td><td><code>dca380e37c01...</code></td></tr>
+<tr><td>8</td><td>3</td><td>BUYER-1</td><td>advertising</td><td class="n">47</td><td class="n">$1,089.14</td><td class="n">72</td><td><code>80208758220a...</code></td></tr>
+<tr><td>9</td><td>3</td><td>BUYER-2</td><td>research</td><td class="n">44</td><td class="n">$1,018.89</td><td class="n">72</td><td><code>67a3323f666c...</code></td></tr>
+<tr><td>10</td><td>3</td><td>BUYER-3</td><td>research</td><td class="n">44</td><td class="n">$1,169.28</td><td class="n">72</td><td><code>6032cc829cc1...</code></td></tr>
+<tr><td>11</td><td>3</td><td>BUYER-4</td><td>advertising</td><td class="n">47</td><td class="n">$1,380.97</td><td class="n">72</td><td><code>54db1c062bec...</code></td></tr>
+<tr><td>12</td><td>4</td><td>BUYER-1</td><td>advertising</td><td class="n">47</td><td class="n">$1,380.97</td><td class="n">72</td><td><code>ce73873290da...</code></td></tr>
+<tr><td>13</td><td>4</td><td>BUYER-2</td><td>research</td><td class="n">44</td><td class="n">$1,115.01</td><td class="n">72</td><td><code>c2581a3690da...</code></td></tr>
+<tr><td>14</td><td>4</td><td>BUYER-3</td><td>advertising</td><td class="n">47</td><td class="n">$1,023.68</td><td class="n">72</td><td><code>150d2f6b1e51...</code></td></tr>
+<tr><td>15</td><td>4</td><td>BUYER-4</td><td>research</td><td class="n">44</td><td class="n">$1,169.28</td><td class="n">72</td><td><code>610f6691a6b9...</code></td></tr>
+<tr><td>16</td><td>5</td><td>BUYER-1</td><td>advertising</td><td class="n">46</td><td class="n">$1,166.45</td><td class="n">72</td><td><code>6bf65e6cda29...</code></td></tr>
+<tr><td>17</td><td>5</td><td>BUYER-2</td><td>research</td><td class="n">44</td><td class="n">$1,374.68</td><td class="n">72</td><td><code>83ba1f97b0c9...</code></td></tr>
+<tr><td>18</td><td>5</td><td>BUYER-3</td><td>research</td><td class="n">44</td><td class="n">$1,115.01</td><td class="n">72</td><td><code>3e92a9384dc5...</code></td></tr>
+<tr><td>19</td><td>5</td><td>BUYER-4</td><td>advertising</td><td class="n">46</td><td class="n">$1,022.56</td><td class="n">72</td><td><code>ca96cccb8e32...</code></td></tr>
+<tr><td>20</td><td>6</td><td>BUYER-1</td><td>advertising</td><td class="n">46</td><td class="n">$1,022.56</td><td class="n">72</td><td><code>8161d8aa6d61...</code></td></tr>
+<tr><td>21</td><td>6</td><td>BUYER-2</td><td>research</td><td class="n">44</td><td class="n">$1,169.28</td><td class="n">72</td><td><code>3657bc3e452e...</code></td></tr>
+<tr><td>22</td><td>6</td><td>BUYER-3</td><td>advertising</td><td class="n">46</td><td class="n">$1,379.85</td><td class="n">72</td><td><code>7a6f7d1b3535...</code></td></tr>
+<tr><td>23</td><td>6</td><td>BUYER-4</td><td>research</td><td class="n">44</td><td class="n">$1,115.01</td><td class="n">72</td><td><code>159e418b3549...</code></td></tr>
+<tr><td>24</td><td>7</td><td>BUYER-1</td><td>advertising</td><td class="n">46</td><td class="n">$1,088.42</td><td class="n">72</td><td><code>3b86a751e409...</code></td></tr>
+<tr><td>25</td><td>7</td><td>BUYER-2</td><td>research</td><td class="n">44</td><td class="n">$1,018.89</td><td class="n">72</td><td><code>f7d4db550ee2...</code></td></tr>
+<tr><td>26</td><td>7</td><td>BUYER-3</td><td>research</td><td class="n">44</td><td class="n">$1,169.28</td><td class="n">72</td><td><code>987e4b8ba721...</code></td></tr>
+<tr><td>27</td><td>7</td><td>BUYER-4</td><td>advertising</td><td class="n">46</td><td class="n">$1,379.85</td><td class="n">72</td><td><code>9e83907fc640...</code></td></tr>
+<tr><td>28</td><td>8</td><td>BUYER-1</td><td>advertising</td><td class="n">46</td><td class="n">$1,379.85</td><td class="n">72</td><td><code>0ae11b7c223f...</code></td></tr>
+<tr><td>29</td><td>8</td><td>BUYER-2</td><td>research</td><td class="n">44</td><td class="n">$1,115.01</td><td class="n">72</td><td><code>b9e5a75f5ab4...</code></td></tr>
+<tr><td>30</td><td>8</td><td>BUYER-3</td><td>advertising</td><td class="n">46</td><td class="n">$1,022.56</td><td class="n">72</td><td><code>a2648a70f5ac...</code></td></tr>
+<tr><td>31</td><td>8</td><td>BUYER-4</td><td>research</td><td class="n">44</td><td class="n">$1,169.28</td><td class="n">72</td><td><code>11672ecce141...</code></td></tr>
+<tr><td>32</td><td>9</td><td>BUYER-1</td><td>advertising</td><td class="n">45</td><td class="n">$1,114.45</td><td class="n">72</td><td><code>25baff3fbf1e...</code></td></tr>
+<tr><td>33</td><td>9</td><td>BUYER-2</td><td>research</td><td class="n">43</td><td class="n">$1,313.08</td><td class="n">72</td><td><code>009d56b276c2...</code></td></tr>
+<tr><td>34</td><td>9</td><td>BUYER-3</td><td>research</td><td class="n">43</td><td class="n">$1,068.41</td><td class="n">72</td><td><code>f5bf81ebd69c...</code></td></tr>
+<tr><td>35</td><td>9</td><td>BUYER-4</td><td>advertising</td><td class="n">45</td><td class="n">$976.36</td><td class="n">72</td><td><code>fe0490fab160...</code></td></tr>
+<tr><td>36</td><td>10</td><td>BUYER-1</td><td>advertising</td><td class="n">45</td><td class="n">$976.36</td><td class="n">72</td><td><code>e0d2631fa819...</code></td></tr>
+<tr><td>37</td><td>10</td><td>BUYER-2</td><td>research</td><td class="n">43</td><td class="n">$1,117.28</td><td class="n">72</td><td><code>6de5455aa384...</code></td></tr>
+<tr><td>38</td><td>10</td><td>BUYER-3</td><td>advertising</td><td class="n">45</td><td class="n">$1,318.25</td><td class="n">72</td><td><code>6d37509c61d4...</code></td></tr>
+<tr><td>39</td><td>10</td><td>BUYER-4</td><td>research</td><td class="n">43</td><td class="n">$1,068.41</td><td class="n">72</td><td><code>117bf90377f7...</code></td></tr>
+</table>
+<h2>Limits of v1</h2><p>Simulated fund growth at a stated rate; synthetic participants and buyers; no real data collected, licensed, or sold; no real money moved. Categories C and L are in the schema and are not licensable in v1. The fund's legal wrapper, buyer pricing in production, and identity verification at payout are launch decisions, recorded in the design sheet, and are not implemented here.</p>
+</body></html>

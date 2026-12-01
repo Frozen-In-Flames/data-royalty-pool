@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "data-royalty-pool"
+version = "1.0.0"
+description = "A royalty collection, pooling, and distribution platform for personal data: consent registry, pseudonymous metering ledger, quantization into units, a pooled fund with double-entry accounts, and distributions paid from growth."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+
+[tool.setuptools]
+packages = ["data_royalty_pool"]
