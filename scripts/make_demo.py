@@ -5,8 +5,13 @@ The page renders the proof scenario: a royalty entering,
 pooling, growing, and paying out; the NAV path; the unit
 table; the freshness, revocation, attestation, compliance
 hold, and idempotency cases; the disclosure summary; and the
-complete metering ledger. Every figure is embedded at
-generation time and labeled simulated and synthetic.
+complete metering ledger. The v1.1 page adds the second
+contribution source: surplus contributions flowing into the
+same fund, the surplus band and vehicle tables, the cohorts
+as they stand at scenario end, and the ladder deliveries,
+including the climber case and the unattested surplus case.
+Every figure is embedded at generation time and labeled
+simulated and synthetic.
 """
 
 import html
@@ -56,7 +61,7 @@ def main():
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Data Royalty Pool: v1 demo (simulated)</title>
+<title>Data Royalty Pool: v1.1 demo (simulated)</title>
 <style>
 body { font-family: Georgia, serif; margin: 2em auto; max-width: 62em;
        padding: 0 1em; color: #1a1a1a; line-height: 1.45; }
@@ -84,22 +89,58 @@ code { font-size: 0.85em; }
 <body>
 <h1>Data Royalty Pool</h1>
 <p>A royalty collection, pooling, and distribution platform
-for personal data. This page is the v1 demonstration.</p>
+for personal data, with a second contribution source: the
+Surplus Ladder Fund. This page is the v1.1 demonstration.</p>
 <p class="banner">SIMULATED AND SYNTHETIC. Every figure on
 this page comes from the scripted proof scenario. Every
 person and buyer is synthetic, the fund's growth is a stated
 simulation rate, no real data was collected or licensed, and
 no real money moved.</p>
 
-<h2>What v1 is</h2>
+<h2>What v1.1 is</h2>
 <p>V1 is the platform and its accounting engine: a consent
 registry, a pseudonymous metering ledger, a quantization
 engine that turns metered contribution into units, a pooled
 fund kept as double-entry accounts, and a distribution
-engine that pays out of growth. It is not a fund product and
-not an investment. The legal form of a production fund
-wrapper is a launch decision and is not implemented here.</p>
+engine that pays out of growth. V1.1 adds the Surplus Ladder
+Fund as a second contribution source into the same machine:
+participants contribute attested surplus cash, grouped into
+cohorts by surplus band, each rung carrying a stated
+(simulated) vehicle, with delivery measured as rung ascent.
+It is not a fund product and not an investment. The legal
+form of a production fund wrapper is a launch decision and
+is not implemented here.</p>
 """)
+
+    parts.append("<h2>Two sources, one fund</h2><div class=\"flow\">")
+    parts.append(
+        '<div class="step">Licensed data access is metered'
+        '<span class="big">%s</span>licensing collections in</div>'
+        % money(fund["licensing_collections"])
+    )
+    parts.append(
+        '<div class="step">Attested surplus is contributed'
+        '<span class="big">%s</span>surplus contributions in</div>'
+        % money(fund["surplus_contributions"])
+    )
+    parts.append(
+        '<div class="step">Both sources mint units at one NAV'
+        '<span class="big">%s</span>total collections in</div>'
+        % money(fund["collections"])
+    )
+    parts.append(
+        '<div class="step">Growth pays out by units, either source'
+        '<span class="big">%s</span>distributed, %s settled</div>'
+        % (money(fund["distributions"]), money(fund["settlements"]))
+    )
+    parts.append("</div>")
+    parts.append(
+        "<p class=\"small\">Once collected, a dollar from "
+        "either source is indistinguishable in the accounts: "
+        "same fund, same NAV, same sweat equity split, same "
+        "distribution arithmetic. The disclosure export "
+        "separates the two sources; the accounts do not.</p>"
+    )
 
     parts.append("<h2>The flow of one royalty</h2><div class=\"flow\">")
     parts.append(
@@ -313,6 +354,144 @@ wrapper is a launch decision and is not implemented here.</p>
         "whose reached sets included a canary, naming buyer "
         "and event.</div>" % len(record["canary_report"])
     )
+    climb = cases["surplus_climb"]
+    parts.append(
+        '<div class="case"><strong>Surplus climb.</strong> %s '
+        "declared an attested annual surplus of %s and "
+        "contributed a twelfth of it monthly. Their ladder "
+        "position, the declared level plus everything the "
+        "fund accumulated for them, moved from %s to %s: out "
+        "of the %s band and into the %s band. That crossing "
+        "is a delivery, recorded as one.</div>"
+        % (
+            climb["participant_id"],
+            money(
+                next(
+                    p["surplus"]["declared_annual"]
+                    for p in participants
+                    if p["participant_id"] == climb["participant_id"]
+                )
+            ),
+            money(climb["start_position"]),
+            money(climb["end_position"]),
+            esc(climb["start_band"]),
+            esc(climb["end_band"]),
+        )
+    )
+    unatt = cases["surplus_unattested"]
+    parts.append(
+        '<div class="case"><strong>Surplus provenance gate.'
+        "</strong> %s declared an annual surplus of %s and "
+        "never attested it. All %d attempted contributions "
+        "were recorded with their reason and minted zero "
+        "units, while the same participant's attested data "
+        "minted %s units over the year. The gate is per "
+        "source.</div>"
+        % (
+            unatt["participant"],
+            money(unatt["declared_annual"]),
+            unatt["contributions_attempted"],
+            num(unatt["data_units_minted_total"]),
+        )
+    )
+
+    ladder_record = record["ladder"]
+    parts.append("<h2>The surplus ladder</h2>")
+    parts.append(
+        "<p>Members are grouped by surplus band, not gross "
+        "income. A member's ladder position is their attested "
+        "annual surplus level plus everything the fund has "
+        "accumulated for them. Each rung carries a stated "
+        "vehicle, chosen to target the next rung up; the "
+        "vehicle changes by level and the machinery does not. "
+        "Vehicles are simulated parameter sets: no real "
+        "instrument is bought and no real money moves.</p>"
+    )
+    parts.append("<table>")
+    parts.append(
+        "<tr><th>Rung</th><th>Band (annual surplus)</th>"
+        "<th>Vehicle</th><th class=\"n\">Yield band (per year)</th>"
+        "<th>Risk</th></tr>"
+    )
+    for band in ladder_record["bands"]:
+        vehicle = band["vehicle"]
+        upper = (
+            money(band["upper"]) if band["upper"] is not None
+            else "and up"
+        )
+        parts.append(
+            "<tr><td>%d</td><td>%s (%s to %s)</td><td>%s</td>"
+            "<td class=\"n\">%s%% to %s%%</td><td>%s</td></tr>"
+            % (
+                band["rung"],
+                esc(band["name"]),
+                money(band["lower"]),
+                upper,
+                esc(vehicle["name"]),
+                num(Decimal(vehicle["annual_yield_low"]) * 100, 1),
+                num(Decimal(vehicle["annual_yield_high"]) * 100, 1),
+                esc(vehicle["risk_label"]),
+            )
+        )
+    parts.append("</table>")
+
+    parts.append("<h3>Cohorts at scenario end</h3><table>")
+    parts.append(
+        "<tr><th>Rung</th><th>Band</th><th>Vehicle</th>"
+        "<th class=\"n\">Members</th>"
+        "<th class=\"n\">Total ladder position</th></tr>"
+    )
+    for cohort in ladder_record["cohorts"]:
+        parts.append(
+            "<tr><td>%d</td><td>%s</td><td>%s</td>"
+            "<td class=\"n\">%d</td><td class=\"n\">%s</td></tr>"
+            % (
+                cohort["rung"],
+                esc(cohort["band"]),
+                esc(cohort["vehicle"]["name"]),
+                cohort["member_count"],
+                money(cohort["total_position"]),
+            )
+        )
+    parts.append("</table>")
+
+    parts.append("<h3>Ladder deliveries</h3>")
+    parts.append(
+        "<p>Delivery is rung ascent: a member whose position "
+        "crosses into the next band has been delivered, "
+        "whether or not they reach the ladder's top. Partial "
+        "ascent counts. %d of %d members crossed a rung "
+        "boundary in the twelve month run.</p>"
+        % (
+            ladder_record["delivered_count"],
+            len(ladder_record["deliveries"]),
+        )
+    )
+    parts.append("<table>")
+    parts.append(
+        "<tr><th>Member</th><th>From</th><th>To</th>"
+        "<th class=\"n\">Position, start</th>"
+        "<th class=\"n\">Position, end</th>"
+        "<th>Delivered</th></tr>"
+    )
+    for delivery in ladder_record["deliveries"]:
+        if not delivery["delivered"] and delivery["rungs_climbed"] == 0 \
+                and Decimal(delivery["start_position"]) == 0:
+            continue
+        parts.append(
+            "<tr><td>%s</td><td>%s</td><td>%s</td>"
+            "<td class=\"n\">%s</td><td class=\"n\">%s</td>"
+            "<td>%s</td></tr>"
+            % (
+                esc(delivery["participant_id"]),
+                esc(delivery["start_band"]),
+                esc(delivery["end_band"]),
+                money(delivery["start_position"]),
+                money(delivery["end_position"]),
+                "yes" if delivery["delivered"] else "not yet",
+            )
+        )
+    parts.append("</table>")
 
     parts.append("<h2>Participants and units</h2><table>")
     parts.append(
@@ -337,6 +516,13 @@ wrapper is a launch decision and is not implemented here.</p>
             "%s %s" % (code, format(v, ","))
             for code, v in sorted(p["volumes"].items())
         )
+        if p["surplus"]["declared_annual"] is not None:
+            profile += "; surplus %s declared, %s contributed" % (
+                money(p["surplus"]["declared_annual"]),
+                money(p["surplus"]["contributed_total"]),
+            )
+        status.append("rung %d (%s)" % (p["surplus"]["rung_end"],
+                                        p["surplus"]["band_end"]))
         parts.append(
             "<tr><td>%s</td><td class=\"small\">%s</td>"
             "<td class=\"n\">%s</td><td>%s</td>"
@@ -425,13 +611,21 @@ wrapper is a launch decision and is not implemented here.</p>
     parts.append("</table>")
 
     parts.append(
-        "<h2>Limits of v1</h2><p>Simulated fund growth at a "
+        "<h2>Limits of v1.1</h2><p>Simulated fund growth at a "
         "stated rate; synthetic participants and buyers; no real "
         "data collected, licensed, or sold; no real money moved. "
         "Categories C and L are in the schema and are not "
-        "licensable in v1. The fund's legal wrapper, buyer "
-        "pricing in production, and identity verification at "
-        "payout are launch decisions, recorded in the design "
+        "licensable in v1. Surplus declarations are attested in "
+        "the same provenance sense as registered data volume: "
+        "the platform records the attestation; it does not "
+        "verify income or expenses against external records. "
+        "Ladder vehicles are simulated parameter sets, not real "
+        "instruments, and vehicle rates drive projections only; "
+        "the fund accrues at the engine's single stated rate. "
+        "The fund's legal wrapper (a pooled cash vehicle raises "
+        "securities questions a data royalty pool does not), "
+        "buyer pricing in production, and identity verification "
+        "at payout are launch decisions, recorded in the design "
         "sheet, and are not implemented here.</p>"
     )
     parts.append("</body></html>")

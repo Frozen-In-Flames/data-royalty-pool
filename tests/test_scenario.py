@@ -15,7 +15,7 @@ class TestScenario(unittest.TestCase):
 
     def test_population_size(self):
         participants = self.record["participants"]
-        self.assertEqual(len(participants), 54)
+        self.assertEqual(len(participants), 58)
         canaries = [p for p in participants if p["canary"]]
         self.assertEqual(len(canaries), 2)
         for canary in canaries:

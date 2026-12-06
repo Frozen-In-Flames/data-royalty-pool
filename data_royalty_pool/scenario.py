@@ -1,7 +1,7 @@
 """The proof scenario: a deterministic synthetic population
 run through the platform for twelve logical months.
 
-The scenario is the v1 proof artifact. It is fully scripted:
+The scenario is the proof artifact. It is fully scripted:
 synthetic participants with varied category profiles,
 volumes, freshness habits, and verification states; three
 synthetic buyers; licensed access events across ten months;
@@ -11,6 +11,18 @@ to be untouched by it; one participant driven into a
 compliance hold; two canary participants inside the cohorts;
 and one event replayed under its idempotency key to show the
 replay is a no-op.
+
+The v1.1 scenario adds the second contribution source, the
+Surplus Ladder Fund (see ladder.py): a cast of participants
+who declare annual surplus at several levels of the band
+table and contribute a twelfth of it every month; one
+climber whose fund accumulation carries them across a rung
+boundary inside the year; and one participant whose surplus
+declaration is never attested, whose attempted contributions
+mint zero all year while their attested data earns normally,
+proving the provenance gate is per source. The ladder record
+snapshots every member's position at month 0 and reports
+rung movement and deliveries at the end.
 
 The scenario asserts its own invariants as it runs: the fund
 accounts reconcile at every month end, the money identity
@@ -24,7 +36,7 @@ proof file.
 import random
 from decimal import Decimal
 
-from . import catalog, reporting
+from . import catalog, ladder, reporting
 from .engine import Engine, EngineConfig
 from .registry import Registry
 
@@ -50,6 +62,15 @@ LARGE_EXITER_ID = "P04"
 LATE_ATTEST_ID = "P05"
 HOLD_ID = "P06"
 CANARY_IDS = ("P07", "P08")
+CLIMBER_ID = "P55"
+HIGH_EARNER_ID = "P56"
+STEADY_ID = "P57"
+UNATTESTED_SURPLUS_ID = "P58"
+
+#: Annual surplus levels the randomized cast draws from, in
+#: money units per logical year. Every level divides by
+#: twelve exactly, so the monthly contribution is exact.
+_SURPLUS_LEVELS = (24000, 48000, 96000, 150000, 240000, 600000)
 
 _VOLUME_RANGES = {
     "A": (100, 1600),
@@ -147,7 +168,63 @@ def build_engine():
             rng.randint(19, 68), volumes, purposes,
             verified=(n % 13 != 0),
         )
+        if n % 4 == 0:
+            # A quarter of the randomized cast also declares
+            # surplus, spread across the band table, and
+            # contributes a twelfth of it monthly.
+            registry.declare_surplus(
+                pid, Decimal(rng.choice(_SURPLUS_LEVELS)), 0,
+                attested=True,
+            )
+
+    # The scripted surplus cast. Each declares an annual
+    # surplus at month 0 and contributes a twelfth of it in
+    # every month of the run (see _surplus_plan).
+    _add_participant(
+        engine, CLIMBER_ID,
+        "Synthetic Participant 55 (surplus climber)",
+        38, {"A": 300, "F": 900}, BOTH_PURPOSES,
+    )
+    registry.declare_surplus(
+        CLIMBER_ID, Decimal("96000"), 0, attested=True
+    )
+    _add_participant(
+        engine, HIGH_EARNER_ID,
+        "Synthetic Participant 56 (surplus, high earner)",
+        49, {"A": 800, "B": 600, "F": 2000, "I": 400},
+        BOTH_PURPOSES,
+    )
+    registry.declare_surplus(
+        HIGH_EARNER_ID, Decimal("180000"), 0, attested=True
+    )
+    _add_participant(
+        engine, STEADY_ID,
+        "Synthetic Participant 57 (surplus, steady)",
+        31, {"A": 200, "F": 600}, BOTH_PURPOSES,
+    )
+    registry.declare_surplus(
+        STEADY_ID, Decimal("30000"), 0, attested=True
+    )
+    _add_participant(
+        engine, UNATTESTED_SURPLUS_ID,
+        "Synthetic Participant 58 (surplus unattested)",
+        44, {"A": 400, "F": 1200}, BOTH_PURPOSES,
+    )
+    registry.declare_surplus(
+        UNATTESTED_SURPLUS_ID, Decimal("60000"), 0, attested=False
+    )
     return engine
+
+
+def _surplus_plan(engine):
+    """The monthly surplus contribution plan: a twelfth of
+    each declared annual surplus, attempted every month for
+    every declarant, attested or not. The engine's provenance
+    gate decides what mints; the plan only attempts."""
+    return {
+        pid: profile.annual_surplus / 12
+        for pid, profile in engine.registry.surplus_profiles.items()
+    }
 
 
 def _reach(engine, purpose, categories):
@@ -190,6 +267,11 @@ def run_scenario():
     registry = engine.registry
     month_summaries = []
     replay_check = None
+    surplus_plan = _surplus_plan(engine)
+    start_positions = {
+        pid: ladder.member_position(engine, pid)
+        for pid in registry.participants
+    }
 
     for month in range(1, 13):
         # Month-start actions: freshness and attestation.
@@ -247,6 +329,12 @@ def run_scenario():
         if month == 8:
             registry.revoke_all(LARGE_EXITER_ID, 8, source="gpc")
 
+        # Surplus contributions land before the month tick,
+        # so the month's sweep, accrual, and distribution
+        # round all see them.
+        for pid in sorted(surplus_plan):
+            engine.contribute_surplus(month, pid, surplus_plan[pid])
+
         summary = engine.month_tick(month)
         if not summary["reconciliation_clean"]:
             raise AssertionError(
@@ -254,7 +342,8 @@ def run_scenario():
             )
         month_summaries.append(summary)
 
-    return _assemble(engine, month_summaries, replay_check)
+    return _assemble(engine, month_summaries, replay_check,
+                     start_positions)
 
 
 def _units_str(value):
@@ -263,7 +352,7 @@ def _units_str(value):
     return "0" if Decimal(value) == 0 else str(value)
 
 
-def _assemble(engine, month_summaries, replay_check):
+def _assemble(engine, month_summaries, replay_check, start_positions):
     registry = engine.registry
     fund = engine.fund
     nav_end = engine.nav()
@@ -297,6 +386,17 @@ def _assemble(engine, month_summaries, replay_check):
                 record["units"]
             )
 
+    surplus_by_participant = {}
+    for record in engine.surplus_log:
+        bucket = surplus_by_participant.setdefault(
+            record["participant_id"],
+            {"attempted": 0, "accepted": 0, "contributed": Decimal("0")},
+        )
+        bucket["attempted"] += 1
+        if record["minted"]:
+            bucket["accepted"] += 1
+            bucket["contributed"] += Decimal(record["amount"])
+
     participants = []
     for pid in sorted(registry.participants):
         participant = registry.participants[pid]
@@ -311,6 +411,9 @@ def _assemble(engine, month_summaries, replay_check):
             if r["status"] == "held"
         ]
         settlement = settlements_by_participant.get(pid)
+        profile = registry.surplus_profile(pid)
+        surplus_bucket = surplus_by_participant.get(pid)
+        end_band = ladder.band_for(ladder.member_position(engine, pid))
         participants.append(
             {
                 "participant_id": pid,
@@ -335,6 +438,30 @@ def _assemble(engine, month_summaries, replay_check):
                 "settlement_amount": (
                     settlement["amount"] if settlement else None
                 ),
+                "surplus": {
+                    "declared_annual": (
+                        str(profile.annual_surplus)
+                        if profile is not None else None
+                    ),
+                    "attested": (
+                        profile.attested if profile is not None else None
+                    ),
+                    "contributions_attempted": (
+                        surplus_bucket["attempted"] if surplus_bucket else 0
+                    ),
+                    "contributions_accepted": (
+                        surplus_bucket["accepted"] if surplus_bucket else 0
+                    ),
+                    "contributed_total": str(
+                        surplus_bucket["contributed"]
+                        if surplus_bucket else Decimal("0")
+                    ),
+                    "ladder_position_end": str(
+                        ladder.member_position(engine, pid)
+                    ),
+                    "rung_end": end_band.rung,
+                    "band_end": end_band.name,
+                },
             }
         )
 
@@ -352,6 +479,15 @@ def _assemble(engine, month_summaries, replay_check):
     total_units = engine.units.total_units()
     platform_minted = engine.units.total_minted("platform")
     total_minted = engine.units.total_minted_all()
+    deliveries = ladder.ladder_delivery(engine, start_positions)
+    deliveries_by_participant = {
+        record["participant_id"]: record for record in deliveries
+    }
+    cohort_data = ladder.cohort_report(engine)
+    unattested_surplus_records = [
+        r for r in engine.surplus_log
+        if r["participant_id"] == UNATTESTED_SURPLUS_ID
+    ]
     fresh_units = engine.units.balance(FRESH_ID)
     stale_units = engine.units.balance(STALE_ID)
     late_mints = minted_by_month.get(LATE_ATTEST_ID, {})
@@ -395,6 +531,10 @@ def _assemble(engine, month_summaries, replay_check):
                 engine.units.balance("rounding_reserve")
             ),
             "collections": str(fund.cumulative_collections),
+            "licensing_collections": str(
+                fund.cumulative_collections - engine.surplus_total
+            ),
+            "surplus_contributions": str(engine.surplus_total),
             "growth": str(fund.cumulative_growth),
             "distributions": str(fund.cumulative_distributions),
             "settlements": str(fund.cumulative_settlements),
@@ -421,6 +561,7 @@ def _assemble(engine, month_summaries, replay_check):
                 "total_units": s["total_units"],
                 "nav": s["nav"],
                 "growth": s["growth"],
+                "surplus_contributions": s["surplus_contributions"],
             }
             for s in month_summaries
         ],
@@ -429,6 +570,15 @@ def _assemble(engine, month_summaries, replay_check):
         "unit_ledger": engine.units.records,
         "distributions": engine.distribution_log,
         "settlements": engine.settlement_log,
+        "surplus_log": engine.surplus_log,
+        "ladder": {
+            "bands": ladder.band_table(),
+            "cohorts": cohort_data["cohorts"],
+            "deliveries": deliveries,
+            "delivered_count": sum(
+                1 for record in deliveries if record["delivered"]
+            ),
+        },
         "disclosure": reporting.disclosure_export(engine),
         "canary_report": reporting.canary_report(engine),
         "cases": {
@@ -487,6 +637,35 @@ def _assemble(engine, month_summaries, replay_check):
                 ),
             },
             "idempotency_replay": replay_check,
+            "surplus_climb": dict(
+                deliveries_by_participant[CLIMBER_ID]
+            ),
+            "surplus_unattested": {
+                "participant": UNATTESTED_SURPLUS_ID,
+                "declared_annual": str(
+                    registry.surplus_profile(
+                        UNATTESTED_SURPLUS_ID
+                    ).annual_surplus
+                ),
+                "contributions_attempted": len(
+                    unattested_surplus_records
+                ),
+                "contributions_minted": sum(
+                    1 for r in unattested_surplus_records if r["minted"]
+                ),
+                "surplus_units_minted": str(
+                    sum(
+                        (
+                            Decimal(r["units_minted"])
+                            for r in unattested_surplus_records
+                        ),
+                        Decimal("0"),
+                    )
+                ),
+                "data_units_minted_total": str(
+                    engine.units.total_minted(UNATTESTED_SURPLUS_ID)
+                ),
+            },
         },
         "reconciliation": engine.reconcile(),
         "all_months_reconciled": all(

@@ -37,11 +37,17 @@ def cmd_demo(args):
     fund = record["fund"]
     print("Scenario complete (simulated, synthetic).")
     print("  collections:      %s" % _money(fund["collections"]))
+    print("    from licensing: %s" % _money(fund["licensing_collections"]))
+    print("    from surplus:   %s" % _money(fund["surplus_contributions"]))
     print("  growth:           %s" % _money(fund["growth"]))
     print("  distributions:    %s" % _money(fund["distributions"]))
     print("  settlements:      %s" % _money(fund["settlements"]))
     print("  residual value:   %s" % _money(fund["residual_value"]))
     print("  NAV per unit:     %s -> %s" % (fund["nav_start"], fund["nav_end"]))
+    print(
+        "  ladder deliveries: %d member(s) crossed a rung boundary"
+        % record["ladder"]["delivered_count"]
+    )
     print("  wrote %s" % out)
     return 0
 
@@ -112,6 +118,27 @@ def cmd_statement(args):
                 print(
                     "  settled:            %s"
                     % _money(participant["settlement_amount"])
+                )
+            surplus = participant.get("surplus") or {}
+            if surplus.get("declared_annual") is not None:
+                print(
+                    "  surplus declared:   %s per year (attested: %s)"
+                    % (
+                        _money(surplus["declared_annual"]),
+                        "yes" if surplus["attested"] else "no",
+                    )
+                )
+                print(
+                    "  surplus contributed: %s"
+                    % _money(surplus["contributed_total"])
+                )
+                print(
+                    "  ladder position:    %s (rung %d, %s)"
+                    % (
+                        _money(surplus["ladder_position_end"]),
+                        surplus["rung_end"],
+                        surplus["band_end"],
+                    )
                 )
             if participant["exited_month"] is not None:
                 print(
