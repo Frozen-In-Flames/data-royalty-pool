@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "data-royalty-pool"
-version = "1.0.0"
-description = "A royalty collection, pooling, and distribution platform for personal data: consent registry, pseudonymous metering ledger, quantization into units, a pooled fund with double-entry accounts, and distributions paid from growth."
+version = "1.1.0"
+description = "A royalty collection, pooling, and distribution platform for personal data, plus a surplus ladder fund as a second contribution source: consent registry, pseudonymous metering ledger, quantization into units, a pooled fund with double-entry accounts, distributions paid from growth, and cohorts grouped by surplus band with delivery measured as rung ascent."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"

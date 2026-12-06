@@ -7,11 +7,18 @@ contribution into units, a pooled fund kept as double-entry
 accounts, and a distribution engine that pays out of growth
 in exact proportion to contribution.
 
-Version 1 is the platform and its accounting engine, proven
-on a deterministic synthetic population. The fund's growth
-is simulated at a stated rate, every participant and buyer
-is synthetic, no real data is collected or licensed, and no
-real money moves.
+Version 1.1 adds a second contribution source into the same
+machine: the Surplus Ladder Fund. Participants contribute
+attested surplus cash (what is left after expenses), grouped
+into cohorts by surplus band, each rung carrying a stated
+vehicle, with delivery measured as rung ascent. One fund,
+one unit ledger, one NAV: a dollar of surplus and a dollar
+of licensing revenue are indistinguishable in the accounts
+once minted.
+
+The fund's growth is simulated at a stated rate, every
+participant and buyer is synthetic, no real data is
+collected or licensed, and no real money moves.
 
 ## Problem statement
 
@@ -93,6 +100,17 @@ Two properties are load-bearing throughout:
   ledger, at the same NAV, on the same schedule as every
   participant's units.
 
+The surplus source runs on the same two properties, pointed
+at cash instead of data. A surplus declaration is a
+provenance record, attested in the same sense as registered
+data volume, and its attestation is revocable with the same
+prospective-only effect. What the ladder adds on top is
+grouping and intent: members are grouped by what they can
+spare rather than what they earn, each cohort's vehicle is
+chosen to target the next rung up, and the system counts a
+member as delivered when they climb at all. The full claim
+record for the ladder is stated in its own section below.
+
 ## Methods
 
 The package is pure Python 3, standard library only. Money
@@ -115,7 +133,10 @@ deterministic. Modules by responsibility:
   volume is a set of content-hashed items, so registering
   the same item twice credits zero additional volume. Each
   volume carries its last refresh month and its provenance
-  attestation.
+  attestation. The registry also holds surplus declarations:
+  a declared annual surplus with an attestation flag and
+  month, attestable after declaration, with attestation
+  revocation, following the volume pattern exactly.
 - `ledger.py`: the append-only metering ledger. Every row
   is hash-chained to the previous row, so altering any
   recorded field breaks verification. Rows contain no raw
@@ -170,20 +191,161 @@ deterministic. Modules by responsibility:
   function of the event), and minting at NAV. Minting is
   floored to the unit quantum at every split, and the
   remainder routes to a rounding reserve account, so the
-  units an event mints sum exactly.
+  units an event mints sum exactly. The engine also takes
+  surplus contributions: an attested contribution is
+  collected by the fund and mints at NAV under the same
+  split; an unattested, revoked, undeclared, or canary
+  contribution is recorded in the surplus log with its
+  reason and mints zero.
+- `ladder.py`: the surplus ladder. A seven-rung band table
+  in annual surplus equivalents, a simulated vehicle per
+  rung (a yield band, a risk label, and a monthly rate used
+  for projections), member ladder positions (attested
+  surplus level plus fund accumulation), cohort reports,
+  the rung-ascent delivery metric, and pace projections to
+  the next rung. The tables are stated in the ladder
+  section below.
 - `reporting.py`: the disclosure export (categories
   licensed with event counts and attributed revenue, buyers
   with totals, revocations by source with turnaround,
   distribution totals, the pool split, reconciliation
-  status, the lease policy) and the canary report (every
+  status, the lease policy), the separation of collections
+  by contribution source (licensing versus surplus) with a
+  surplus activity summary, and the canary report (every
   event whose reached set included a canary, with buyer and
   event identified).
 - `scenario.py`: the proof scenario, described below.
 
+## The Surplus Ladder Fund: claims and record
+
+The ladder's five claims, each stated as it was given, as
+it is implemented, by what method, and with what proof.
+
+**Claim 1: cohort pooling by surplus.**
+
+- As stated: members are grouped by surplus income band,
+  not gross income, so contributions are sized to what each
+  person can actually spare after expenses.
+- As implemented: a participant declares an annual surplus;
+  the ladder position that determines their cohort is that
+  attested level plus everything the fund has accumulated
+  for them (unit value at NAV, distributions paid,
+  settlements paid). Cohorts are the bands of current
+  position, recomputed on demand, so membership follows the
+  member as the position climbs.
+- Method: `registry.declare_surplus` and the band table in
+  `ladder.py`; `ladder.cohort_report` groups every member by
+  current band.
+- Proof: band table integrity and boundary tests, and the
+  cohort reassignment test in `tests/test_ladder.py`; the
+  scenario's cohort table at month 12 (five rungs populated)
+  in the demo record.
+
+**Claim 2: ladder intent.**
+
+- As stated: each cohort's vehicle is chosen to target the
+  next rung up for its members, not maximum abstract
+  return.
+- As implemented: each rung carries exactly one stated
+  vehicle, and the parameterized yield bands and monthly
+  rates rise with the rung, from capital preservation at
+  the base to an alternatives blend at the top. A pace
+  projection states, per member, the months to the next
+  rung at their vehicle's rate and contribution pace.
+- Method: the vehicle table in `ladder.py`;
+  `ladder.projected_months_to_next_rung`.
+- Proof: vehicle assignment and rising-rate tests in
+  `tests/test_ladder.py`. The vehicles are simulated
+  parameter sets; no real instrument is bought, and the
+  projection is arithmetic on stated parameters, not a
+  forecast. That limit is stated, not hidden.
+
+**Claim 3: level invariance.**
+
+- As stated: the same system operates at every earning
+  average, from 20k earners to 200k earners and beyond;
+  only the vehicle and parameters change.
+- As implemented: one contribution path, one mint split,
+  one distribution rule, for every band. The band table is
+  the only level-dependent structure, and it is data, not
+  code paths: seven contiguous bands from zero to an open
+  top at 1,000,000.
+- Method: `engine.contribute_surplus` has no band
+  conditional anywhere in it; bands live only in
+  `ladder.py`.
+- Proof: boundary tests place positions from 0 to
+  1,000,000,000,000 in the table with no gaps
+  (`tests/test_ladder.py`), and the scenario runs declarants
+  at 24,000 and at 600,000 annual surplus through the same
+  monthly contribution call.
+
+**Claim 4: partial ascent counts.**
+
+- As stated: the delivery succeeds when members move up at
+  all (100k to 200k), not only on the full target (100k to
+  1M).
+- As implemented: the delivery metric is rung ascent. A
+  member whose end rung is above their start rung is
+  delivered, by one rung or by five; the record shows start
+  and end band and position for every member.
+- Method: `ladder.ladder_delivery` against a starting
+  position snapshot.
+- Proof: the delivery tests in `tests/test_ladder.py`,
+  including the design's own example (a member of the 100k
+  band reaching the 200k band counts as delivered), and the
+  scenario record: 8 of 56 members crossed a rung boundary
+  in twelve months, each listed in the demo's deliveries
+  table.
+
+**Claim 5: ethical bank shape.**
+
+- As stated: pooled custody and compounding like a bank,
+  with the growth directed back to the members who funded
+  it.
+- As implemented: surplus enters the same double-entry fund
+  as licensing revenue, compounds under the same accrual,
+  and distributes strictly by units under the same floor,
+  hold, and settlement rules. The platform's only
+  compensation remains its unit band on each mint, on this
+  source as on the data source. There is no spread kept
+  from contributors: the fund's accounts reconcile to the
+  unit ledger to below one cent, with surplus in them.
+- Method: `engine.contribute_surplus` collects through
+  `fund.collect` and mints through the same split as
+  `engine.process_access`; distributions are
+  `distribute.distribution_round`, unchanged.
+- Proof: the pool separation and mixed-source tests in
+  `tests/test_surplus.py` (patronage and yield tracked with
+  the new source; licensing plus surplus equals total
+  collections), and monthly reconciliation across the
+  scenario, which now carries $1,440,000 of surplus through
+  the same accounts.
+
+### Band and vehicle tables
+
+Bands are annual surplus equivalents. Lower bounds are
+inclusive, upper bounds exclusive; the top band is open.
+
+| Rung | Band | Annual surplus | Vehicle | Yield band (per year) | Risk |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Seed | 0 to 20,000 | Money market fund | 3.8% to 4.6% | capital preservation |
+| 1 | Starter | 20,000 to 50,000 | Treasury bill ladder | 4.0% to 4.9% | capital preservation |
+| 2 | Builder | 50,000 to 100,000 | Short-term bond fund | 4.4% to 5.6% | low |
+| 3 | Climber | 100,000 to 200,000 | Intermediate bond fund | 4.9% to 6.3% | low to moderate |
+| 4 | Established | 200,000 to 500,000 | REIT index fund | 6.0% to 8.5% | moderate |
+| 5 | Advanced | 500,000 to 1,000,000 | Diversified equity fund | 7.0% to 10.0% | moderate to high |
+| 6 | Summit | 1,000,000 and up | Alternatives blend | 8.0% to 12.0% | high |
+
+The yield bands and the monthly rates behind the
+projections (0.35%, 0.37%, 0.42%, 0.47%, 0.58%, 0.67%,
+0.75% per month, rung 0 to rung 6) are stated simulation
+parameters. They are not market data and not a promise of
+return.
+
 ## Verification
 
-The v1 proof obligation is the ledger arithmetic, end to
-end, and it is discharged by an 80-test unittest suite plus
+The proof obligation is the ledger arithmetic, end to
+end, and it is discharged by a 108-test unittest suite plus
 the scenario record. The suite proves, among the full list
 in `tests/`:
 
@@ -230,33 +392,63 @@ in `tests/`:
   cohorts and differencing cohorts are rejected without a
   row or a mint; buyer budgets bind per epoch; a buyer's
   invoice equals the recomputed sum of its rows.
+- Surplus gate: attested surplus mints at NAV; unattested
+  surplus mints zero; a declaration attested after the fact
+  mints from then on; a canary's surplus mints zero; and,
+  as the negative control, a revoked surplus attestation
+  stops surplus minting from the revocation month while
+  accrued units stand.
+- Surplus minting: a mint at a later NAV mints the
+  recomputed amount and does not dilute earlier holders;
+  the split sums exactly under quantization dust; patronage
+  and yield stay separately tracked with the new source in
+  the fund, and licensing plus surplus collections equal
+  total collections when both sources flow.
+- Ladder: the band table is contiguous from zero to an open
+  top and boundaries fall as tabled; each rung's vehicle is
+  the tabled one and parameterized rates rise with the
+  rung; a member's position is level plus accumulation; a
+  contribution that crosses a boundary reassigns the
+  member's cohort; crossing any rung is a delivery,
+  including the partial ascent case; projections return the
+  tabled pace and None at the top band and at a zero pace.
 
 The scenario (`scripts/run_scenario.py`, record at
-`results/scenario_run.json`) runs 54 synthetic participants
-(52 real profiles and 2 canaries) and 4 synthetic buyers
-through 40 licensed events over twelve logical months, and
+`results/scenario_run.json`) runs 58 synthetic participants
+(56 profiles and 2 canaries) and 4 synthetic buyers through
+40 licensed events over twelve logical months, with surplus
+contributions attempted monthly by every declarant, and
 asserts reconciliation at every month end. Headline
-figures, all simulated: collections $46,378.24; growth
-$5,918.40 at the stated 2 percent monthly simulation rate;
-distributions $21,131.33; one settlement of $9.55; residual
-fund value $31,155.76; NAV per unit from the genesis 1.00
-to 1.2530. The refreshed participant ends with 1.39 times
-the units of an identical participant who never refreshed.
-The unverified high-volume participant accumulates 8 held
-distributions totaling $1,427.12. The demo page
-(`docs/index.html`, generated by `scripts/make_demo.py`)
-renders the full record, including the complete ledger.
+figures, all simulated: collections $1,489,197.99, of which
+licensing $49,197.99 and attested surplus $1,440,000.00
+(168 accepted contributions from 14 contributors; 12
+refused, all from the one unattested declarant); growth
+$157,418.16 at the stated 2 percent monthly simulation
+rate; distributions $639,277.71; one settlement of $9.52;
+residual fund value $1,007,328.92; NAV per unit from the
+genesis 1.00 to 1.2542. The refreshed participant ends with
+1.38 times the units of an identical participant who never
+refreshed. The unverified high-volume participant
+accumulates 8 held distributions totaling $1,318.79. On the
+ladder, 8 of 56 members crossed a rung boundary: the
+scripted climber moved from a position of $96,000.00 in the
+Builder band to $186,486.94 in the Climber band, and the
+high earner from $180,000.00 to $350,216.58, into
+Established. The demo page (`docs/index.html`, generated
+by `scripts/make_demo.py`) renders the full record,
+including the complete ledger, the band and vehicle tables,
+the cohorts at scenario end, and the deliveries table.
 
-## Limits of v1
+## Limits
 
 Stated plainly:
 
 - The fund is simulated. Growth is a stated rate applied to
   principal, not market return; no assets are held and no
   yield is earned.
-- All participants, buyers, volumes, and events are
-  synthetic. No real data is collected, licensed, or sold,
-  and no real money moves.
+- All participants, buyers, volumes, surplus declarations,
+  and events are synthetic. No real data is collected,
+  licensed, or sold, and no real money moves.
 - The fund's legal wrapper (cooperative patronage
   structure, patronage versus non-patronage yield
   treatment), production buyer pricing, data broker
@@ -264,6 +456,29 @@ Stated plainly:
   launch decisions recorded in the design sheet. They are
   not implemented here, and nothing in this repository is a
   fund product or an investment.
+- The surplus source sharpens the wrapper question rather
+  than settling it. A pooled cash investment vehicle is
+  regulated in ways a data royalty pool is not: a mutual
+  fund or investment company structure, or a cooperative
+  with a licensed manager, are the candidate routes. Which
+  one carries the surplus source is an open launch
+  question, recorded in the surplus design seed, and is not
+  assumed anywhere in this code.
+- Surplus attestation is provenance in the same sense as
+  data volume attestation: the platform records that the
+  declaration was attested, and gates minting on it. It
+  does not verify income, expenses, or spare capacity
+  against external records, and a member's declared level
+  is taken as declared.
+- Ladder vehicles are simulated parameter sets. The yield
+  bands and monthly rates are stated parameters for
+  projections, not market data, not quotes, and not a
+  promise of return; the fund itself accrues at the
+  engine's single stated simulation rate regardless of
+  rung, so in this version the vehicle differentiates
+  reporting and projection, not accrual. Wiring per-rung
+  accrual to the vehicle table is a production step, and
+  claiming otherwise would overstate what is built.
 - Categories C and L are excluded from licensing in v1 by
   design; they return in a later version as an isolated
   sub-pool.
@@ -293,8 +508,9 @@ python3 -m data_royalty_pool statement participant P06
 ```
 data_royalty_pool/   the package (registry, catalog, ledger,
                      quantize, fund, distribute, equity,
-                     engine, reporting, scenario, CLI)
-tests/               the unittest proof suite (80 tests)
+                     engine, ladder, reporting, scenario,
+                     CLI)
+tests/               the unittest proof suite (108 tests)
 scripts/             run_scenario.py, make_demo.py
 results/             scenario_run.json, the proof record
 docs/                index.html, the generated demo
