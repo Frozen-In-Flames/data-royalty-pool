@@ -85,6 +85,10 @@ class PayoutTracker:
             result[holder_id] = result.get(holder_id, Decimal("0")) + amount
         return result
 
+    def paid_total(self, holder_id):
+        """Cumulative paid amount for one holder, all years."""
+        return self.totals().get(holder_id, Decimal("0"))
+
 
 def distribution_round(fund, unit_ledger, registry, nav, month, floor,
                        reporting_threshold, tracker):
