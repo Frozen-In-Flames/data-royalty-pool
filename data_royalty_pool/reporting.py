@@ -5,7 +5,10 @@ its participants and its buyers, computed from the ledger
 and the fund accounts alone: what categories were licensed,
 who bought access and what they paid, how consent was
 withdrawn, what was distributed, and whether the accounts
-reconcile. It mirrors, in the platform's favor, the
+reconcile. It also separates the fund's collections by
+contribution source, licensing revenue versus participants'
+own surplus contributions (see ladder.py), from the
+engine's surplus log. It mirrors, in the platform's favor, the
 disclosure the data economy already publishes about selling
 the data, with the difference that every figure here is
 recomputable from the ledger rows.
@@ -89,6 +92,7 @@ def disclosure_export(engine):
         Decimal("0"),
     )
     reconciliation = engine.reconcile()
+    surplus_total = engine.surplus_total
     return {
         "categories_licensed": {
             code: {
@@ -108,6 +112,36 @@ def disclosure_export(engine):
         ],
         "total_events": len(rows),
         "total_collections": str(engine.fund.cumulative_collections),
+        "contribution_sources": {
+            "licensing_collections": str(
+                engine.fund.cumulative_collections - surplus_total
+            ),
+            "surplus_contributions": str(surplus_total),
+            "note": (
+                "Collections enter the fund from two sources: "
+                "buyer licensing of metered data, and "
+                "participants' own attested surplus "
+                "contributions (see ladder.py). Once collected, "
+                "a dollar from either source is indistinguishable "
+                "in the accounts and mints under the same rules."
+            ),
+        },
+        "surplus": {
+            "contributions_accepted": sum(
+                1 for r in engine.surplus_log if r["minted"]
+            ),
+            "contributions_refused": sum(
+                1 for r in engine.surplus_log if not r["minted"]
+            ),
+            "total_contributed": str(surplus_total),
+            "contributors": len(
+                {
+                    r["participant_id"]
+                    for r in engine.surplus_log
+                    if r["minted"]
+                }
+            ),
+        },
         "revocations": {
             "by_source": revocations_by_source,
             "total": sum(revocations_by_source.values()),

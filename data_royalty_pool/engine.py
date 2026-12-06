@@ -49,6 +49,24 @@ principal, accrues simulated growth on principal, runs a
 distribution round, and, on the settlement interval, runs
 the settlement sweep. Every month end reconciles the fund
 accounts against the unit ledger.
+
+Surplus contributions are the second contribution source
+(see ladder.py). A participant contributes declared surplus
+cash into the same fund; the contribution is collected by
+the fund and mints units at the same NAV, split by the same
+sweat equity band, floored the same way, with the remainder
+to the same rounding reserve, so a dollar of surplus and a
+dollar of licensing revenue are indistinguishable in the
+accounts once minted. The gate is provenance, as it is for
+data: only a participant whose surplus declaration is
+attested in the contribution month mints. Unattested or
+revoked-attestation surplus is recorded in the surplus log
+with its reason and mints zero, and canary participants
+mint zero on this source as on the data source. Surplus
+contributions carry no buyer, no cohort floor, and no
+metering ledger row: they are not licensed access. They are
+recorded in the engine's surplus log, and the fund journal
+carries them as collections with a surplus memo.
 """
 
 import hashlib
@@ -142,6 +160,7 @@ class Engine:
         self.tracker = PayoutTracker()
         self.distribution_log = []
         self.settlement_log = []
+        self.surplus_log = []
         self._reached_history = []
 
     # -- derived values -------------------------------------------
@@ -151,6 +170,21 @@ class Engine:
 
     def reconcile(self):
         return self.fund.reconcile(self.units, equity.HOLDER_ID)
+
+    @property
+    def surplus_total(self):
+        """Total surplus cash accepted into the fund (minted
+        contributions only; refused contributions move no
+        money). A part of the fund's cumulative collections,
+        reported separately in the disclosure export."""
+        return sum(
+            (
+                Decimal(record["amount"])
+                for record in self.surplus_log
+                if record["minted"]
+            ),
+            Decimal("0"),
+        )
 
     # -- access events ----------------------------------------------
 
@@ -292,6 +326,89 @@ class Engine:
             "replayed": False,
         }
 
+    # -- surplus contributions --------------------------------------
+
+    def contribute_surplus(self, month, participant_id, amount):
+        """Contribute declared surplus cash into the fund.
+
+        Returns a receipt. An attested contribution is
+        collected by the fund and mints amount / NAV units,
+        split exactly as an access event's mint is split:
+        the sweat equity band to the platform, the rest to
+        the contributor, split remainders to the rounding
+        reserve, so the mint sums exactly. A contribution
+        whose declaration is missing, unattested, or revoked
+        in the month is recorded in the surplus log with its
+        reason and mints zero; no money moves. Canary
+        participants mint zero, as on the data source.
+        """
+        cfg = self.config
+        amount = Decimal(amount)
+        if amount <= 0:
+            raise EngineError("surplus contribution must be positive")
+        if participant_id not in self.registry.participants:
+            raise EngineError("unknown participant: %s" % participant_id)
+        participant = self.registry.participants[participant_id]
+        profile = self.registry.surplus_profile(participant_id)
+        record = {
+            "month": month,
+            "participant_id": participant_id,
+            "amount": str(amount),
+            "nav": None,
+            "units_minted": "0",
+            "platform_units": "0",
+            "minted": False,
+            "reason": None,
+        }
+        if participant.canary:
+            record["reason"] = "canary"
+            self.surplus_log.append(record)
+            return dict(record)
+        if profile is None:
+            record["reason"] = "no_declaration"
+            self.surplus_log.append(record)
+            return dict(record)
+        if not profile.attested_at(month):
+            record["reason"] = (
+                "attestation_revoked"
+                if profile.attestation_revoked_month is not None
+                and month >= profile.attestation_revoked_month
+                else "unattested"
+            )
+            self.surplus_log.append(record)
+            return dict(record)
+        nav_at_contribution = self.nav()
+        self.fund.collect(
+            amount, month, memo="surplus:%s" % participant_id
+        )
+        ref = "surplus:%s" % participant_id
+        mint_total = (amount / nav_at_contribution).quantize(
+            quantize.UNIT_QUANTUM, rounding=ROUND_DOWN
+        )
+        platform_raw, _pool_raw = equity.split_mint(mint_total, cfg.band)
+        platform_minted = self.units.mint(
+            equity.HOLDER_ID, platform_raw, month, ref
+        )
+        remainder = mint_total - platform_minted
+        participant_minted = self.units.mint(
+            participant_id, remainder, month, ref
+        )
+        reserve = mint_total - platform_minted - participant_minted
+        if reserve > 0:
+            self.units.mint(
+                quantize.RESERVE_HOLDER_ID, reserve, month, ref
+            )
+        record.update(
+            {
+                "nav": str(nav_at_contribution),
+                "units_minted": str(participant_minted),
+                "platform_units": str(platform_minted),
+                "minted": True,
+            }
+        )
+        self.surplus_log.append(record)
+        return dict(record)
+
     # -- month tick ---------------------------------------------------
 
     def month_tick(self, month):
@@ -322,6 +439,16 @@ class Engine:
             "month": month,
             "swept": str(swept),
             "growth": str(growth),
+            "surplus_contributions": str(
+                sum(
+                    (
+                        Decimal(record["amount"])
+                        for record in self.surplus_log
+                        if record["month"] == month and record["minted"]
+                    ),
+                    Decimal("0"),
+                )
+            ),
             "fund_value": str(self.fund.value),
             "total_units": str(self.units.total_units()),
             "nav": str(self.nav()),

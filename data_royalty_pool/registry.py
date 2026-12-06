@@ -40,6 +40,18 @@ commitments are indistinguishable from anyone else's. They
 exist so that misuse of licensed access can be detected
 from the platform's own records (see reporting.py).
 
+The registry also holds surplus declarations, the second
+contribution source (see ladder.py). A participant declares
+an annual surplus: the cash left after expenses. The
+declaration follows the same provenance pattern as
+registered volume: it carries an attestation flag and an
+attestation month, it can be attested after declaration, and
+its attestation can be revoked. Only attested surplus mints
+units, and a revoked attestation stops surplus minting from
+the revocation month forward, exactly as a revoked grant
+stops data minting. What is already accrued is never
+reached, on either source.
+
 The registry also holds the epoch salts from which metering
 ledger commitments are derived (see ledger.py). The salts
 and the participant mapping never leave the registry; the
@@ -50,6 +62,7 @@ import hashlib
 import hmac
 import json
 from dataclasses import dataclass, field
+from decimal import Decimal
 
 from . import catalog
 
@@ -126,6 +139,41 @@ class Volume:
 
 
 @dataclass
+class SurplusProfile:
+    """A participant's declared annual surplus: the cash
+    left after expenses, in money units per logical year.
+
+    Provenance follows the volume pattern: the declaration
+    carries an attestation flag and the month attestation
+    was given, and the attestation can be revoked, with the
+    revocation month recorded. Only an attested, unrevoked
+    declaration supports surplus contributions that mint
+    (see engine.Engine.contribute_surplus).
+    """
+
+    annual_surplus: Decimal
+    declared_month: int
+    attested: bool = False
+    attested_month: int = None
+    attestation_revoked_month: int = None
+
+    def attested_at(self, month):
+        """True if the declaration's attestation stands in
+        the month: attested no later than the month, and not
+        revoked at or before it."""
+        if not self.attested or self.attested_month is None:
+            return False
+        if self.attested_month > month:
+            return False
+        if (
+            self.attestation_revoked_month is not None
+            and month >= self.attestation_revoked_month
+        ):
+            return False
+        return True
+
+
+@dataclass
 class Participant:
     participant_id: str
     display_name: str
@@ -149,6 +197,7 @@ class Registry:
     buyers: dict = field(default_factory=dict)
     grants: list = field(default_factory=list)
     volumes: dict = field(default_factory=dict)
+    surplus_profiles: dict = field(default_factory=dict)
 
     # -- signing -------------------------------------------------
 
@@ -387,6 +436,66 @@ class Registry:
 
     def volume(self, participant_id, category):
         return self.volumes.get((participant_id, category))
+
+    # -- surplus declarations ---------------------------------------
+
+    def declare_surplus(self, participant_id, annual_surplus, month,
+                        attested=False):
+        """Record a participant's declared annual surplus.
+
+        The declaration is the second contribution source's
+        provenance record: the amount claimed, the month it
+        was declared, and whether its provenance is attested.
+        Declaring replaces any prior declaration wholesale,
+        including its attestation state; a fresh declaration
+        after a revocation must be attested again before it
+        mints.
+        """
+        if participant_id not in self.participants:
+            raise RegistryError("unknown participant: %s" % participant_id)
+        annual_surplus = Decimal(annual_surplus)
+        if annual_surplus < 0:
+            raise RegistryError("declared surplus cannot be negative")
+        profile = SurplusProfile(
+            annual_surplus=annual_surplus,
+            declared_month=month,
+            attested=bool(attested),
+            attested_month=month if attested else None,
+        )
+        self.surplus_profiles[participant_id] = profile
+        return profile
+
+    def attest_surplus(self, participant_id, month):
+        """Mark a surplus declaration's provenance as verified,
+        as of the month given. Only attested surplus supports
+        contributions that mint."""
+        profile = self.surplus_profiles.get(participant_id)
+        if profile is None:
+            raise RegistryError(
+                "no surplus declaration for %s" % participant_id
+            )
+        if not profile.attested:
+            profile.attested_month = month
+        profile.attested = True
+        profile.attestation_revoked_month = None
+        return profile
+
+    def revoke_surplus_attestation(self, participant_id, month):
+        """Revoke a surplus declaration's attestation,
+        effective from the month given. Surplus minting stops
+        from that month forward; units and earnings already
+        accrued are untouched, on this source as on the data
+        source."""
+        profile = self.surplus_profiles.get(participant_id)
+        if profile is None:
+            raise RegistryError(
+                "no surplus declaration for %s" % participant_id
+            )
+        profile.attestation_revoked_month = month
+        return profile
+
+    def surplus_profile(self, participant_id):
+        return self.surplus_profiles.get(participant_id)
 
     # -- ledger commitments -----------------------------------------
 
