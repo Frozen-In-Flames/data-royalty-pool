@@ -267,7 +267,10 @@ is not implemented here.</p>
         "monthly and holds %s units; %s never refreshed and "
         "holds %s units, a ratio of %s to 1. The difference is "
         "the recency factor in the quantization formula, not a "
-        "penalty anyone imposed.</div>"
+        "penalty anyone imposed. Under the freshness contract, "
+        "verified data holds full weight for 90 days after "
+        "attestation or refresh, and its weight halves every "
+        "six months after that window ends.</div>"
         % (
             fresh["refreshed_participant"],
             num(fresh["refreshed_units"]),
